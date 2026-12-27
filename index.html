@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#123c32">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>আমার টাকা | Personal Money Manager</title>
 <style>
 :root{--green:#145c46;--green2:#1c8060;--bg:#f3f6f4;--card:#fff;--text:#17231e;--muted:#68756e;--line:#e3eae5;--red:#c43d3d;--gold:#b7791f}
@@ -61,7 +59,21 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
  <div class="panel"><h2>আমার সঞ্চয়ের লক্ষ্য</h2><label>কীসের জন্য টাকা জমাচ্ছ?</label><input id="goalName" placeholder="যেমন জরুরি সঞ্চয়"><div class="grid"><div><label>লক্ষ্য কত টাকা?</label><input id="goalAmount" type="number" min="1" placeholder="যেমন 5000"></div><div><label>কত টাকা ইতিমধ্যে জমিয়েছ?</label><input id="goalSaved" type="number" min="0" placeholder="যেমন 500"></div></div><button class="primary" id="saveGoal">লক্ষ্য সংরক্ষণ করো</button><div id="goalView"></div></div>
 </section>
 <section id="report" class="tab hidden">
- <div class="panel"><h2>সব লেনদেন</h2><div class="row"><span class="muted">নতুন থেকে পুরোনো</span><button class="secondary" id="exportCsv">CSV ডাউনলোড</button></div><div id="transactions"></div></div>
+ <div class="panel"><h2>পুরোনো হিসাব দেখো</h2>
+ <label>কোন সময়ের হিসাব দেখতে চাও?</label>
+ <select id="historyMode"><option value="day">একটি দিনের হিসাব</option><option value="month" selected>একটি মাসের হিসাব</option><option value="year">একটি বছরের হিসাব</option><option value="all">সব সময়ের হিসাব</option></select>
+ <div id="dayPicker"><label>দিন নির্বাচন</label><input id="historyDay" type="date"></div>
+ <div id="monthPicker"><label>মাস নির্বাচন</label><input id="historyMonth" type="month"></div>
+ <div id="yearPicker"><label>বছর নির্বাচন</label><input id="historyYear" type="number" min="2000" max="2100" step="1"></div>
+ <div class="cards" style="margin-top:12px">
+  <div class="card metric"><small>মোট আয়</small><strong class="green" id="periodIncome">৳০</strong></div>
+  <div class="card metric"><small>মোট খরচ</small><strong class="red" id="periodExpense">৳০</strong></div>
+  <div class="card metric"><small>সঞ্চয় বরাদ্দ</small><strong id="periodSaving">৳০</strong></div>
+  <div class="card metric"><small>লেনদেন</small><strong id="periodCount">০</strong></div>
+ </div><p id="periodLabel" class="muted"></p>
+ </div>
+ <div class="panel" id="yearBreakdownPanel"><h2>মাসভিত্তিক সারাংশ</h2><div id="yearBreakdown"></div></div>
+ <div class="panel"><div class="row"><h2>লেনদেনের তালিকা</h2><button class="secondary" id="exportCsv">CSV ডাউনলোড</button></div><div id="transactions"></div></div>
 </section>
 <section id="settings" class="tab hidden">
  <div class="panel"><h2>আমার বাজেটের নিয়ম</h2><p class="muted">প্রতিবার টাকা পেলে এই শতাংশে ভাগ হবে। উদাহরণ: ২০% সঞ্চয়, ৭০% প্রয়োজন, ১০% নিজের ইচ্ছা। মোট ১০০% হতে হবে।</p>
@@ -90,16 +102,35 @@ function render(){
  const t=totals();balance.textContent=money(t.balance);incomeTotal.textContent=money(t.income);expenseTotal.textContent=money(t.expense);savingTotal.textContent=money(t.saving);
  const s=data.settings;budgetView.innerHTML=`<div class="item row"><span>সঞ্চয় (${s.save}%)</span><b>${money(t.saving)}</b></div><div class="item row"><span>প্রয়োজনীয় খরচের বরাদ্দ (${s.need}%)</span><b>${money(t.income*s.need/100)}</b></div><div class="item row"><span>ইচ্ছামতো খরচের বরাদ্দ (${s.want}%)</span><b>${money(t.income*s.want/100)}</b></div><div class="item row"><span>এখনো খরচযোগ্য ব্যালেন্স</span><b class="${t.balance<0?'red':'green'}">${money(t.balance)}</b></div>`;
  const list=data.transactions.slice(0,6);recent.innerHTML=list.length?list.map(tx=>txHtml(tx)).join(''):'<p class="muted">এখনো কোনো লেনদেন যোগ করোনি।</p>';
- transactions.innerHTML=data.transactions.length?data.transactions.map(tx=>txHtml(tx,true)).join(''):'<p class="muted">কোনো লেনদেন নেই।</p>';
+ renderHistory();
  goalName.value=data.goal.name;goalAmount.value=data.goal.amount;goalSaved.value=data.goal.saved;
  const pct=data.goal.amount?Math.min(100,data.goal.saved/data.goal.amount*100):0;goalView.innerHTML=`<div class="item"><div class="row"><b>${escapeHtml(data.goal.name||'সঞ্চয়ের লক্ষ্য')}</b><span>${pct.toFixed(1)}%</span></div><div class="bar"><span style="width:${pct}%"></span></div><div class="row muted"><span>জমা: ${money(data.goal.saved)}</span><span>লক্ষ্য: ${money(data.goal.amount)}</span></div></div>`;
  savePct.value=s.save;needPct.value=s.need;wantPct.value=s.want;
+}
+
+function renderHistory(){
+ const mode=historyMode.value;
+ dayPicker.classList.toggle('hidden',mode!=='day');
+ monthPicker.classList.toggle('hidden',mode!=='month');
+ yearPicker.classList.toggle('hidden',mode!=='year');
+ yearBreakdownPanel.classList.toggle('hidden',mode!=='year');
+ let start='',end='',label='সব সময়ের হিসাব';
+ if(mode==='day'){const d=historyDay.value||today();start=d;end=d;label=d+' তারিখের হিসাব'}
+ if(mode==='month'){const m=historyMonth.value||today().slice(0,7);start=m+'-01';const [y,mo]=m.split('-').map(Number);end=new Date(y,mo,0).toISOString().slice(0,10);label=m+' মাসের হিসাব'}
+ if(mode==='year'){const y=Number(historyYear.value)||Number(today().slice(0,4));start=`${y}-01-01`;end=`${y}-12-31`;label=y+' সালের হিসাব'}
+ const list=data.transactions.filter(x=>(mode==='all'||(x.date>=start&&x.date<=end))).slice().sort((a,b)=>b.date.localeCompare(a.date));
+ const income=list.filter(x=>x.type==='income').reduce((a,x)=>a+x.amount,0);
+ const expense=list.filter(x=>x.type==='expense').reduce((a,x)=>a+x.amount,0);
+ const saving=list.filter(x=>x.type==='income').reduce((a,x)=>a+(x.allocation?.save||0),0);
+ periodIncome.textContent=money(income);periodExpense.textContent=money(expense);periodSaving.textContent=money(saving);periodCount.textContent=String(list.length);periodLabel.textContent=label+' • '+list.length+'টি লেনদেন';
+ transactions.innerHTML=list.length?list.map(tx=>txHtml(tx,true)).join(''):'<p class="muted">এই সময়ের কোনো লেনদেন নেই।</p>';
+ if(mode==='year'){const y=Number(historyYear.value)||Number(today().slice(0,4));let html='';for(let m=1;m<=12;m++){const key=`${y}-${String(m).padStart(2,'0')}`;const xs=list.filter(x=>x.date.startsWith(key));const mi=xs.filter(x=>x.type==='income').reduce((a,x)=>a+x.amount,0);const me=xs.filter(x=>x.type==='expense').reduce((a,x)=>a+x.amount,0);const ms=xs.filter(x=>x.type==='income').reduce((a,x)=>a+(x.allocation?.save||0),0);html+=`<div class="item"><b>${new Date(y,m-1,1).toLocaleDateString('bn-BD',{month:'long'})}</b><div class="muted">আয় ${money(mi)} · খরচ ${money(me)} · সঞ্চয় ${money(ms)}</div></div>`}yearBreakdown.innerHTML=html}
 }
 function txHtml(x,del=false){let is=x.type==='income';return `<div class="item row"><div><b>${is?'＋':'－'} ${escapeHtml(x.title)}</b><div class="muted">${x.date} · ${escapeHtml(x.note||'')}</div>${is?`<div class="muted">সঞ্চয় ${money(x.allocation.save)} · খরচের বরাদ্দ ${money(x.allocation.need+x.allocation.want)}</div>`:''}</div><div style="text-align:right"><b class="${is?'green':'red'}">${is?'+':'−'}${money(x.amount)}</b>${del?`<br><button class="danger" onclick="removeTx('${x.id}')">মুছুন</button>`:''}</div></div>`}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 window.removeTx=id=>{if(confirm('এই লেনদেনটি মুছবে?')){data.transactions=data.transactions.filter(x=>x.id!==id);persist()}}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab))});
-incDate.value=today();expDate.value=today();
+incDate.value=today();expDate.value=today();historyDay.value=today();historyMonth.value=today().slice(0,7);historyYear.value=today().slice(0,4);historyMode.onchange=renderHistory;historyDay.onchange=renderHistory;historyMonth.onchange=renderHistory;historyYear.onchange=renderHistory;
 addIncome.onclick=()=>{let amount=Number(incAmount.value),source=incSource.value.trim();if(!(amount>0)||!source)return alert('টাকার পরিমাণ ও কোথা থেকে পেয়েছ লিখো।');let s=data.settings;let allocation={save:Math.round(amount*s.save/100*100)/100,need:Math.round(amount*s.need/100*100)/100,want:Math.round(amount*s.want/100*100)/100};addTx({id:crypto.randomUUID(),type:'income',amount,title:source,note:incNote.value,date:incDate.value||today(),allocation});incAmount.value='';incSource.value='';incNote.value='';alert('আয় যোগ হয়েছে। সেটিংস অনুযায়ী বাজেট ভাগ করা হয়েছে।')};
 addExpense.onclick=()=>{let amount=Number(expAmount.value);if(!(amount>0))return alert('সঠিক খরচের পরিমাণ লিখো।');let t=totals();if(amount>t.balance)return alert('তোমার ব্যবহারযোগ্য ব্যালেন্সের চেয়ে খরচ বেশি। আগে হিসাবটি দেখে নাও।');addTx({id:crypto.randomUUID(),type:'expense',amount,title:expCategory.value,note:expNote.value,date:expDate.value||today()});expAmount.value='';expNote.value='';alert('খরচ সংরক্ষণ হয়েছে।')};
 saveSettings.onclick=()=>{let save=Number(savePct.value),need=Number(needPct.value),want=Number(wantPct.value);if([save,need,want].some(x=>x<0||x>100)||save+need+want!==100){settingsMsg.textContent='তিনটি শতাংশের যোগফল ঠিক ১০০ হতে হবে।';return}data.settings={save,need,want};persist();settingsMsg.textContent='সেটিংস সংরক্ষণ হয়েছে।'};
@@ -182,10 +213,4 @@ if(!configured){
 }
 </script>
 
-
-<script>
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-}
-</script>
 </body></html>
