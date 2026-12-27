@@ -1,0 +1,19 @@
+{
+  "name": "আমার টাকা — Money Manager",
+  "short_name": "আমার টাকা",
+  "description": "বাংলা ব্যক্তিগত আয়, ব্যয় ও সঞ্চয়ের হিসাব",
+  "lang": "bn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f4",
+  "theme_color": "#123c32",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

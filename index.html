@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#123c32">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>আমার টাকা | Personal Money Manager</title>
+<style>
+:root{--green:#145c46;--green2:#1c8060;--bg:#f3f6f4;--card:#fff;--text:#17231e;--muted:#68756e;--line:#e3eae5;--red:#c43d3d;--gold:#b7791f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif}
+header{background:linear-gradient(135deg,#103d32,#1b7556);color:white;padding:24px 16px 28px}
+.wrap{max-width:980px;margin:auto;padding:0 14px}header h1{margin:0;font-size:25px}header p{margin:6px 0 0;color:#d9eee4;font-size:14px}
+main{max-width:980px;margin:-14px auto 40px;padding:0 14px}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 3px 14px #102b1b08}
+.metric small{color:var(--muted)}.metric strong{display:block;font-size:23px;margin-top:5px}.green{color:var(--green2)}.red{color:var(--red)}
+.tabs{display:flex;gap:7px;overflow:auto;margin:17px 0 12px;padding-bottom:3px}.tabs button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--text);padding:10px 13px;border-radius:10px;font-weight:600}.tabs button.active{background:var(--green);color:white;border-color:var(--green)}
+.panel{margin:12px 0}.panel h2{font-size:18px;margin:0 0 13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:13px;color:var(--muted);margin:9px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid #d5dfd8;border-radius:10px;background:white;font:inherit;color:var(--text);font-size:15px}
+button.primary{background:var(--green);color:white;border:0;padding:12px 16px;border-radius:10px;font:inherit;font-weight:700;margin-top:12px;width:100%}
+button.secondary{background:#edf4ef;color:var(--green);border:1px solid #d8e7dc;padding:9px 12px;border-radius:9px;font:inherit}
+button.danger{background:#fff0f0;color:var(--red);border:1px solid #f2d1d1;padding:7px 10px;border-radius:8px}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.bar{height:10px;background:#e8eee9;border-radius:20px;overflow:hidden;margin:8px 0}.bar span{height:100%;display:block;background:var(--green2);border-radius:20px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.pill{font-size:12px;border-radius:30px;padding:4px 8px;background:#edf5ef;color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+@media(min-width:700px){.cards{grid-template-columns:repeat(4,1fr)}.forms{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tabs{flex-wrap:wrap}.metric strong{font-size:26px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>আমার টাকা</h1><p>আয়, খরচ ও সঞ্চয়—সব হিসাব এক জায়গায়</p></div></header>
+<main>
+<section class="cards">
+ <div class="card metric"><small>বর্তমান ব্যালেন্স</small><strong id="balance">৳০</strong></div>
+ <div class="card metric"><small>মোট আয়</small><strong class="green" id="incomeTotal">৳০</strong></div>
+ <div class="card metric"><small>মোট খরচ</small><strong class="red" id="expenseTotal">৳০</strong></div>
+ <div class="card metric"><small>মোট সঞ্চয়</small><strong id="savingTotal">৳০</strong></div>
+</section>
+<nav class="tabs">
+<button class="active" data-tab="home">ড্যাশবোর্ড</button><button data-tab="income">টাকা পেয়েছি</button><button data-tab="expense">খরচ</button><button data-tab="goal">সঞ্চয়ের লক্ষ্য</button><button data-tab="report">রিপোর্ট</button><button data-tab="settings">সেটিংস</button>
+</nav>
+<section id="home" class="tab">
+ <div class="panel"><h2>এই মাসের বাজেট</h2><div class="muted">নতুন আয় যোগ করলে সেটিংসের নিয়ম অনুযায়ী টাকা ভাগ হবে।</div><div id="budgetView"></div></div>
+ <div class="panel"><h2>সাম্প্রতিক লেনদেন</h2><div id="recent"></div></div>
+</section>
+<section id="income" class="tab hidden">
+ <div class="panel"><h2>নতুন টাকা পাওয়ার তথ্য যোগ করো</h2>
+ <div class="grid"><div><label>কত টাকা পেয়েছ?</label><input id="incAmount" type="number" min="1" placeholder="যেমন 500"></div><div><label>কোথা থেকে পেয়েছ?</label><input id="incSource" placeholder="যেমন পরিবারের কাছ থেকে"></div></div>
+ <label>তারিখ</label><input id="incDate" type="date"><label>নোট (ঐচ্ছিক)</label><input id="incNote" placeholder="কোনো অতিরিক্ত তথ্য">
+ <button class="primary" id="addIncome">আয় যোগ করো ও বাজেট ভাগ করো</button>
+ <p class="muted">আয় যোগ করার সময় সঞ্চয় ও খরচের অংশ আলাদা হিসাব হবে।</p></div>
+</section>
+<section id="expense" class="tab hidden">
+ <div class="panel"><h2>নতুন খরচ যোগ করো</h2><div class="grid"><div><label>কত টাকা খরচ?</label><input id="expAmount" type="number" min="1" placeholder="যেমন ৫০"></div><div><label>খরচের ধরন</label><select id="expCategory"><option>খাবার</option><option>যাতায়াত</option><option>মোবাইল/ইন্টারনেট</option><option>পড়াশোনা</option><option>কেনাকাটা</option><option>পরিবার</option><option>অন্যান্য</option></select></div></div>
+ <label>কী জন্য খরচ করেছ?</label><input id="expNote" placeholder="যেমন দুপুরের খাবার"><label>তারিখ</label><input id="expDate" type="date"><button class="primary" id="addExpense">খরচ সংরক্ষণ করো</button>
+ <p class="muted">খরচের টাকা তোমার ব্যবহারযোগ্য ব্যালেন্স থেকে কমবে।</p></div>
+</section>
+<section id="goal" class="tab hidden">
+ <div class="panel"><h2>আমার সঞ্চয়ের লক্ষ্য</h2><label>কীসের জন্য টাকা জমাচ্ছ?</label><input id="goalName" placeholder="যেমন জরুরি সঞ্চয়"><div class="grid"><div><label>লক্ষ্য কত টাকা?</label><input id="goalAmount" type="number" min="1" placeholder="যেমন 5000"></div><div><label>কত টাকা ইতিমধ্যে জমিয়েছ?</label><input id="goalSaved" type="number" min="0" placeholder="যেমন 500"></div></div><button class="primary" id="saveGoal">লক্ষ্য সংরক্ষণ করো</button><div id="goalView"></div></div>
+</section>
+<section id="report" class="tab hidden">
+ <div class="panel"><h2>সব লেনদেন</h2><div class="row"><span class="muted">নতুন থেকে পুরোনো</span><button class="secondary" id="exportCsv">CSV ডাউনলোড</button></div><div id="transactions"></div></div>
+</section>
+<section id="settings" class="tab hidden">
+ <div class="panel"><h2>আমার বাজেটের নিয়ম</h2><p class="muted">প্রতিবার টাকা পেলে এই শতাংশে ভাগ হবে। উদাহরণ: ২০% সঞ্চয়, ৭০% প্রয়োজন, ১০% নিজের ইচ্ছা। মোট ১০০% হতে হবে।</p>
+ <div class="grid"><div><label>সঞ্চয় (%)</label><input id="savePct" type="number" min="0" max="100"></div><div><label>প্রয়োজনীয় খরচ (%)</label><input id="needPct" type="number" min="0" max="100"></div><div><label>নিজের ইচ্ছার খরচ (%)</label><input id="wantPct" type="number" min="0" max="100"></div></div><button class="primary" id="saveSettings">বাজেট সেটিংস সংরক্ষণ</button><p id="settingsMsg" class="muted"></p></div>
+ <div class="panel"><h2>☁️ Google Account ক্লাউড সিঙ্ক</h2>
+<p class="muted">ফোনে অফলাইনে হিসাব রাখা যাবে। Google দিয়ে লগইন করলে একই Firebase প্রজেক্টে যুক্ত অন্য ফোন/ব্রাউজারেও হিসাব সিঙ্ক হবে। প্রথমবার ব্যবহার করার আগে README-এর Firebase সেটআপ শেষ করতে হবে।</p>
+<div id="cloudStatus" class="item muted">ক্লাউড সিঙ্ক এখনো সেটআপ করা হয়নি।</div>
+<button class="primary" id="googleLogin">Google দিয়ে লগইন / সিঙ্ক চালু</button>
+<button class="secondary" id="syncNow" style="width:100%;margin-top:8px">এখনই সিঙ্ক করো</button>
+<button class="secondary" id="googleLogout" style="width:100%;margin-top:8px">লগআউট</button>
+<p class="muted">সিঙ্ক চালু না থাকলেও এই ডিভাইসে Local Storage-এ তথ্য থাকবে। শেয়ার করা বা পাবলিক ডিভাইসে লগইন কোরো না।</p></div>
+<div class="panel"><h2>ডেটা ব্যাকআপ</h2><p class="muted">এই ডিভাইসের ব্রাউজারে তথ্য সেভ থাকে। ব্রাউজারের ডেটা মুছে গেলে তথ্য হারাতে পারে, তাই ব্যাকআপ রাখো।</p><button class="secondary" id="backup">ব্যাকআপ JSON ডাউনলোড</button><label>আগের ব্যাকআপ ফিরিয়ে আনো</label><input id="restoreFile" type="file" accept=".json,application/json"><button class="primary" id="restore">ব্যাকআপ ফিরিয়ে আনো</button></div>
+ <div class="panel"><h2>সব তথ্য মুছে ফেলো</h2><p class="muted">এটি করলে এই অ্যাপের সব হিসাব মুছে যাবে। আগে ব্যাকআপ নিয়ে নাও।</p><button class="danger" id="clearAll">সব ডেটা মুছে ফেলো</button></div>
+</section>
+<footer>তোমার হিসাব তোমার ডিভাইসেই থাকে • Personal Money Manager</footer>
+</main>
+<script>
+const KEY='amarTaka_v1';
+const today=()=>new Date().toISOString().slice(0,10);
+let data=JSON.parse(localStorage.getItem(KEY)||'null')||{transactions:[],settings:{save:20,need:70,want:10},goal:{name:'আমার সঞ্চয়',amount:5000,saved:0}};
+function persist(){data.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(data));render();window.dispatchEvent(new Event('appdata-updated'))}
+function money(n){return '৳'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}
+function totals(){let income=data.transactions.filter(x=>x.type==='income').reduce((a,x)=>a+x.amount,0),expense=data.transactions.filter(x=>x.type==='expense').reduce((a,x)=>a+x.amount,0),saving=data.transactions.filter(x=>x.type==='income').reduce((a,x)=>a+x.allocation.save,0);return{income,expense,saving,balance:income-expense-saving}}
+function addTx(tx){data.transactions.unshift(tx);persist()}
+function render(){
+ const t=totals();balance.textContent=money(t.balance);incomeTotal.textContent=money(t.income);expenseTotal.textContent=money(t.expense);savingTotal.textContent=money(t.saving);
+ const s=data.settings;budgetView.innerHTML=`<div class="item row"><span>সঞ্চয় (${s.save}%)</span><b>${money(t.saving)}</b></div><div class="item row"><span>প্রয়োজনীয় খরচের বরাদ্দ (${s.need}%)</span><b>${money(t.income*s.need/100)}</b></div><div class="item row"><span>ইচ্ছামতো খরচের বরাদ্দ (${s.want}%)</span><b>${money(t.income*s.want/100)}</b></div><div class="item row"><span>এখনো খরচযোগ্য ব্যালেন্স</span><b class="${t.balance<0?'red':'green'}">${money(t.balance)}</b></div>`;
+ const list=data.transactions.slice(0,6);recent.innerHTML=list.length?list.map(tx=>txHtml(tx)).join(''):'<p class="muted">এখনো কোনো লেনদেন যোগ করোনি।</p>';
+ transactions.innerHTML=data.transactions.length?data.transactions.map(tx=>txHtml(tx,true)).join(''):'<p class="muted">কোনো লেনদেন নেই।</p>';
+ goalName.value=data.goal.name;goalAmount.value=data.goal.amount;goalSaved.value=data.goal.saved;
+ const pct=data.goal.amount?Math.min(100,data.goal.saved/data.goal.amount*100):0;goalView.innerHTML=`<div class="item"><div class="row"><b>${escapeHtml(data.goal.name||'সঞ্চয়ের লক্ষ্য')}</b><span>${pct.toFixed(1)}%</span></div><div class="bar"><span style="width:${pct}%"></span></div><div class="row muted"><span>জমা: ${money(data.goal.saved)}</span><span>লক্ষ্য: ${money(data.goal.amount)}</span></div></div>`;
+ savePct.value=s.save;needPct.value=s.need;wantPct.value=s.want;
+}
+function txHtml(x,del=false){let is=x.type==='income';return `<div class="item row"><div><b>${is?'＋':'－'} ${escapeHtml(x.title)}</b><div class="muted">${x.date} · ${escapeHtml(x.note||'')}</div>${is?`<div class="muted">সঞ্চয় ${money(x.allocation.save)} · খরচের বরাদ্দ ${money(x.allocation.need+x.allocation.want)}</div>`:''}</div><div style="text-align:right"><b class="${is?'green':'red'}">${is?'+':'−'}${money(x.amount)}</b>${del?`<br><button class="danger" onclick="removeTx('${x.id}')">মুছুন</button>`:''}</div></div>`}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+window.removeTx=id=>{if(confirm('এই লেনদেনটি মুছবে?')){data.transactions=data.transactions.filter(x=>x.id!==id);persist()}}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab))});
+incDate.value=today();expDate.value=today();
+addIncome.onclick=()=>{let amount=Number(incAmount.value),source=incSource.value.trim();if(!(amount>0)||!source)return alert('টাকার পরিমাণ ও কোথা থেকে পেয়েছ লিখো।');let s=data.settings;let allocation={save:Math.round(amount*s.save/100*100)/100,need:Math.round(amount*s.need/100*100)/100,want:Math.round(amount*s.want/100*100)/100};addTx({id:crypto.randomUUID(),type:'income',amount,title:source,note:incNote.value,date:incDate.value||today(),allocation});incAmount.value='';incSource.value='';incNote.value='';alert('আয় যোগ হয়েছে। সেটিংস অনুযায়ী বাজেট ভাগ করা হয়েছে।')};
+addExpense.onclick=()=>{let amount=Number(expAmount.value);if(!(amount>0))return alert('সঠিক খরচের পরিমাণ লিখো।');let t=totals();if(amount>t.balance)return alert('তোমার ব্যবহারযোগ্য ব্যালেন্সের চেয়ে খরচ বেশি। আগে হিসাবটি দেখে নাও।');addTx({id:crypto.randomUUID(),type:'expense',amount,title:expCategory.value,note:expNote.value,date:expDate.value||today()});expAmount.value='';expNote.value='';alert('খরচ সংরক্ষণ হয়েছে।')};
+saveSettings.onclick=()=>{let save=Number(savePct.value),need=Number(needPct.value),want=Number(wantPct.value);if([save,need,want].some(x=>x<0||x>100)||save+need+want!==100){settingsMsg.textContent='তিনটি শতাংশের যোগফল ঠিক ১০০ হতে হবে।';return}data.settings={save,need,want};persist();settingsMsg.textContent='সেটিংস সংরক্ষণ হয়েছে।'};
+saveGoal.onclick=()=>{let amount=Number(goalAmount.value),saved=Number(goalSaved.value);if(!(amount>0)||saved<0)return alert('লক্ষ্য ও জমার সঠিক পরিমাণ লিখো।');data.goal={name:goalName.value||'আমার সঞ্চয়',amount,saved};persist();alert('সঞ্চয়ের লক্ষ্য সংরক্ষণ হয়েছে।')};
+function download(name,content,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+backup.onclick=()=>download('amar-taka-backup.json',JSON.stringify(data,null,2),'application/json');
+restore.onclick=()=>{let f=restoreFile.files[0];if(!f)return alert('আগে JSON ব্যাকআপ ফাইল বেছে নাও।');let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.transactions)||!d.settings||!d.goal)throw 0;if(confirm('বর্তমান তথ্যের বদলে ব্যাকআপের তথ্য বসবে। চালিয়ে যাবে?')){data=d;persist();alert('ব্যাকআপ ফিরিয়ে আনা হয়েছে।')}}catch(e){alert('ফাইলটি সঠিক ব্যাকআপ নয়।')}};r.readAsText(f)};
+clearAll.onclick=()=>{if(confirm('সত্যিই সব তথ্য মুছে ফেলবে? এই কাজ ফেরানো যাবে না।')){localStorage.removeItem(KEY);data={transactions:[],settings:{save:20,need:70,want:10},goal:{name:'আমার সঞ্চয়',amount:5000,saved:0}};persist()}};
+exportCsv.onclick=()=>{let rows=[['ধরন','পরিমাণ','বিবরণ','তারিখ','নোট'],...data.transactions.map(x=>[x.type==='income'?'আয়':'খরচ',x.amount,x.title,x.date,x.note||''])];download('amar-taka-report.csv','\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv;charset=utf-8')};
+render();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// README-তে Firebase Console থেকে পাওয়া নিজের config বসাও।
+const firebaseConfig = {
+  apiKey: "PASTE_YOUR_API_KEY",
+  authDomain: "PASTE_YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "PASTE_YOUR_PROJECT_ID",
+  appId: "PASTE_YOUR_APP_ID"
+};
+const statusEl=document.getElementById('cloudStatus');
+const loginBtn=document.getElementById('googleLogin');
+const syncBtn=document.getElementById('syncNow');
+const logoutBtn=document.getElementById('googleLogout');
+const KEY='amarTaka_v1';
+let auth=null, db=null, currentUser=null, syncBusy=false, timer=null;
+const configured=Object.values(firebaseConfig).every(v=>v && !v.startsWith('PASTE_'));
+function say(msg){statusEl.textContent=msg}
+function localData(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}}
+function setLocal(d){localStorage.setItem(KEY,JSON.stringify(d));window.dispatchEvent(new Event('storage'));say('ক্লাউডের তথ্য এই ডিভাইসে আনা হয়েছে।')}
+function cloudRef(){return doc(db,'users',currentUser.uid,'privateData','moneyManager')}
+async function pushCloud(){
+ if(!currentUser||syncBusy)return;
+ const d=localData();if(!d)return;
+ syncBusy=true;
+ try{await setDoc(cloudRef(),{data:d,updatedAt:Date.now(),serverUpdatedAt:serverTimestamp()});say('সিঙ্ক সম্পন্ন হয়েছে • '+currentUser.email)}
+ catch(e){say('ক্লাউডে সেভ হয়নি: '+e.message+' • ইন্টারনেট ও Firebase Rules পরীক্ষা করো')}
+ finally{syncBusy=false}
+}
+async function syncNow(){
+ if(!currentUser){say('প্রথমে Google দিয়ে লগইন করো।');return}
+ syncBusy=true;
+ try{
+  const snap=await getDoc(cloudRef()), local=localData();
+  if(!snap.exists()){await setDoc(cloudRef(),{data:local||{},updatedAt:Date.now(),serverUpdatedAt:serverTimestamp()});say('প্রথমবার ক্লাউড ব্যাকআপ তৈরি হয়েছে।');return}
+  const remote=snap.data().data||{}, cloudTime=Number(snap.data().updatedAt||0), localTime=Number(local?.updatedAt||0);
+  if(!local || !local.transactions?.length){setLocal(remote);say('ক্লাউডের ব্যাকআপ এই ডিভাইসে সিঙ্ক হয়েছে।');return}
+  if(cloudTime>localTime){
+   if(confirm('ক্লাউডে এই ডিভাইসের চেয়ে নতুন হিসাব আছে। ক্লাউডের হিসাব দিয়ে এই ডিভাইস আপডেট করবে?'))setLocal(remote);
+   else say('স্থানীয় হিসাব রাখা হয়েছে। চাইলে আবার সিঙ্ক করে ক্লাউডে পাঠাও।');
+  } else {
+   if(confirm('এই ডিভাইসের হিসাব ক্লাউডে আপলোড করবে? ক্লাউডের পুরোনো কপি বদলে যাবে।')){const d=localData();await setDoc(cloudRef(),{data:d,updatedAt:Date.now(),serverUpdatedAt:serverTimestamp()});say('এই ডিভাইসের হিসাব ক্লাউডে সেভ হয়েছে।')}
+   else say('সিঙ্ক বাতিল করা হয়েছে।');
+  }
+ }catch(e){say('সিঙ্কে সমস্যা: '+e.message)}
+ finally{syncBusy=false}
+}
+if(!configured){
+ say('Firebase সেটআপ বাকি। README.md-এর ধাপ অনুসরণ করে index.html-এ Firebase config বসাও।');
+ loginBtn.disabled=true;syncBtn.disabled=true;logoutBtn.disabled=true;
+}else{
+ const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
+ loginBtn.onclick=async()=>{try{await signInWithRedirect(auth,new GoogleAuthProvider())}catch(e){say('লগইন সমস্যা: '+e.message)}};
+ syncBtn.onclick=syncNow;
+ logoutBtn.onclick=async()=>{try{await signOut(auth);say('Google Account থেকে লগআউট হয়েছে। এই ফোনের লোকাল হিসাব অক্ষত আছে।')}catch(e){say(e.message)}};
+ getRedirectResult(auth).catch(e=>say('Google লগইন সম্পন্ন হয়নি: '+e.message));
+ onAuthStateChanged(auth,async user=>{
+  currentUser=user;
+  if(user){say('লগইন হয়েছে: '+user.email+' • সিঙ্ক হচ্ছে…');await syncNow()}
+  else say('ক্লাউডে লগইন করা নেই। লোকাল হিসাব সচল আছে।');
+ });
+ window.addEventListener('appdata-updated',()=>{
+  if(!currentUser)return;
+  clearTimeout(timer);timer=setTimeout(pushCloud,1200);
+ });
+}
+</script>
+
+
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body></html>
